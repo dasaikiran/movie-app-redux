@@ -6,6 +6,11 @@ import Typography from '@mui/material/Typography';
 import InputBase from '@mui/material/InputBase';
 import SearchIcon from '@mui/icons-material/Search';
 import NavbarSelector from '../NavbarSelector';
+import { useDispatch, useSelector } from 'react-redux';
+import { getMoviesBySearch, getSearchMovie } from '../../api/movies';
+import { SearchDropdown } from '../Dropdown';
+import { setSearchValue} from '../../slices/movieSlice';
+import { useMemo } from 'react';
 
 const Search = styled('div')(({ theme }) => ({
   position: 'relative',
@@ -47,12 +52,41 @@ const StyledInputBase = styled(InputBase)(({ theme }) => ({
   },
 }));
 
-export default function Navbar() {
-  
+const debounce = (callback, limit) => {
+  let timerId;
+  return function(...arg){
+    clearTimeout(timerId)
+    timerId = setTimeout(() => {
+      callback(...arg)
+    }, limit);
+  }
+}
 
+export default function Navbar() {
+  const dispatch = useDispatch()
+  const { searchSuggestArr, searchValue } = useSelector(state => state.movies)
+  const debouncedSearch = useMemo(
+  () =>
+      debounce((value) => {
+        dispatch(getMoviesBySearch(value));
+      }, 500),
+    [dispatch]
+  );
+  const onSearchChange = (e) => {
+    console.log("hello in search change")
+    dispatch(setSearchValue(e.target.value))
+    debouncedSearch(e.target.value);
+  }
+  const onSearchClick = (e)=>{
+    console.log("hello in search click")
+    if(e.key==='Enter'){
+      dispatch(getSearchMovie(searchValue))
+    }
+  }
+  console.log(searchSuggestArr)
   return (
-    <Box sx={{ flexGrow: 1 }}>
-      <AppBar position="static">
+    <Box>
+      <AppBar position="static" sx={{padding: 2}}>
         <Toolbar>
           <Typography
             variant="h6"
@@ -63,13 +97,17 @@ export default function Navbar() {
             MOVIES APP
           </Typography>
           <Search>
-            <SearchIconWrapper>
+            <SearchIconWrapper >
               <SearchIcon />
             </SearchIconWrapper>
             <StyledInputBase
+              onChange={onSearchChange}
+              onKeyDown={onSearchClick}
+              value={searchValue}
               placeholder="Search…"
               inputProps={{ 'aria-label': 'search' }}
             />
+            <SearchDropdown arr={searchSuggestArr}/>
           </Search>
           <Box sx={{ flexGrow: 1 }} />
           <Box sx={{ display: { xs: 'none', md: 'flex' } }}>
